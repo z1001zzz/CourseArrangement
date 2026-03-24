@@ -1,14 +1,14 @@
 <template>
   <div class="wrapper">
     <div class="login-container">
-            <!-- 添加logo -->
+      <!-- 添加logo -->
       <div class="login-logo">
-        <img src="@/assets/logo.png" alt="校徽" style="width: 250px; margin-bottom: 20px">
-          <div class="title">
-          <h2 class="tt" >合肥城市学院</h2>
-  </div>
+        <img src="@/assets/logo.png" alt="校徽" class="logo-image">
+        <div class="title">
+          <h2 class="school-name">黄冈师范学院</h2>
+        </div>
       </div>
-      <div class="login-header">登 录</div>
+      <div class="login-header">登录</div>
       <el-form :model="user" :rules="rules" ref="userForm" class="login-form">
         <el-form-item prop="userNo">
           <el-input size="medium" class="input-field" prefix-icon="el-icon-user" v-model="user.userNo"></el-input>
@@ -17,7 +17,7 @@
           <el-input size="medium" class="input-field" prefix-icon="el-icon-lock" show-password v-model="user.password"></el-input>
         </el-form-item>
         <el-form-item class="login-button">
-          <el-button type="primary" size="medium" @click="login">登录</el-button>
+          <el-button type="primary" size="medium" @click="login" :loading="loading">登录</el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -75,22 +75,6 @@ export default {
 
 
 <style>
-.login-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 100vh;
-  padding-top: 100px;
-}
-.tt{
- 
-  font-size:100px;
-  background-color:rgba(7, 70, 18, 0.5)
-}
-.login-container>.login-logo {
-  text-align: center;
-  margin-bottom: 10px;
-}
 .wrapper {
   height: 100vh;
   display: flex;
@@ -98,36 +82,104 @@ export default {
   justify-content: center;
   background-image: url('../assets/login.jpg'); /* Replace with your image URL */
   background-size: cover;
+  background-position: center;
   overflow: hidden;
 }
 
 .login-container {
-  background-color: rgba(255, 255, 255, 0);
-  width: 850px;
-  min-height: 300px;
-  padding: 20px;
-  border-radius: 10px;
-  box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0);
+  background-color: rgba(255, 255, 255, 0.9);
+  width: 450px;
+  min-height: 400px;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.3s ease;
+}
+
+.login-logo {
+  text-align: center;
+  margin-bottom: 30px;
+  width: 100%;
+}
+
+.logo-image {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  margin-bottom: 15px;
+}
+
+.school-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: #2c3e50;
+  margin: 0;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
 }
 
 .login-header {
-  margin: 10px 0;
+  margin: 10px 0 25px;
   text-align: center;
-  font-size: 80px;
-  font-weight: bold;
+  font-size: 28px;
+  font-weight: 700;
+  color: #2c3e50;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
 }
 
 .login-form {
-  margin-top: 20px;
-  width:100%
+  width: 100%;
+  margin-top: 10px;
 }
 
 .input-field {
-  margin: 10px 0;
+  margin-bottom: 20px;
+  width: 100%;
 }
 
 .login-button {
-  margin: 10px 0;
-  text-align: right;
+  margin-top: 25px;
+  width: 100%;
+}
+
+.login-button .el-button {
+  width: 100%;
+  height: 40px;
+  font-size: 16px;
+  background-color: #4CAF50;
+  border-color: #4CAF50;
+  transition: all 0.3s ease;
+}
+
+.login-button .el-button:hover {
+  background-color: #45a049;
+  border-color: #45a049;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .login-container {
+    width: 90%;
+    padding: 20px;
+  }
+  
+  .logo-image {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .school-name {
+    font-size: 20px;
+  }
+  
+  .login-header {
+    font-size: 24px;
+  }
 }
 </style>

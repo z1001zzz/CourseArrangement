@@ -4,6 +4,7 @@ module.exports = defineConfig({
   devServer: {
     client: {
       overlay: false
-    }
+    },
+    port: 8088
   }
 })
