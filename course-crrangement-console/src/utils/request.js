@@ -2,7 +2,7 @@ import axios from 'axios'
 import ElementUI from 'element-ui'
 const request = axios.create({
     baseURL: 'http://localhost:8081',
-    timeout: 30000    //10s超时
+    timeout: 300000    // 排课算法耗时较长，避免30s误判超时
 })
 
 // request 拦截器

@@ -35,6 +35,9 @@ public class CoursePlanController {
     //新增或者更新
     @PostMapping
     public Result save(@RequestBody CoursePlan coursePlan) {
+        if (coursePlan != null && coursePlan.getTerm() != null) {
+            coursePlan.setTerm(coursePlan.getTerm().trim());
+        }
         UserDTO userInfo = userService.getUserRoleAndCollege(StpUtil.getLoginIdAsString());
         String role = userInfo.getRole();
         String college = userInfo.getCollege();
@@ -144,6 +147,6 @@ public class CoursePlanController {
     @SaCheckRole("ROLE_ADMINISTRATOR")
     @GetMapping("/arrange/{term}")
     public Result arrange(@PathVariable("term") String term) {
-        return Result.success(coursePlanService.courseScheduling(term));
+        return Result.success(coursePlanService.courseScheduling(term == null ? null : term.trim()));
     }
 }

@@ -14,6 +14,7 @@ import com.chen.coursearrangement.utils.CourseArrangementUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
@@ -57,14 +58,18 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
     @Override
     public String courseScheduling(String term) {
         try {
+            String normalizedTerm = StringUtils.hasText(term) ? term.trim() : "";
+            if (!StringUtils.hasText(normalizedTerm)) {
+                return "排课失败，学期不能为空！";
+            }
             log.info("开始排课,时间：" + System.currentTimeMillis());
             long start = System.currentTimeMillis();
             // 1、根据学期获得开课任务
-            QueryWrapper<CoursePlan> wrapper = new QueryWrapper<CoursePlan>().eq("term", term);
+            QueryWrapper<CoursePlan> wrapper = new QueryWrapper<CoursePlan>().eq("term", normalizedTerm);
             List<CoursePlan> coursePlanList = coursePlanMapper.selectList(wrapper);
             // 判断是否有开课任务
             if (CollectionUtils.isEmpty(coursePlanList)) {
-                return "排课失败，查询不到排课任务！";
+                return "排课失败，查询不到排课任务！学期：" + normalizedTerm;
             }
             // 2、将课程计划的各项信息编码成染色体，分为固定时间与不固定时间
             Map<String, List<String>> geneList = coding(coursePlanList);
@@ -80,10 +85,10 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
             // 7、解码最终的染色体获取其中的基因信息
             List<Schedule> scheduleList = decoding(resultList);
             // 8、写入schedule上课计划表
-            scheduleMapper.deleteScheduleByTerm(term);  // 先删除原来的排课信息
+            scheduleMapper.deleteScheduleByTerm(normalizedTerm);  // 先删除原来的排课信息
             for (Schedule schedule : scheduleList) {
                 scheduleMapper.insertSchedule(schedule.getGradeNo(), schedule.getClassNo(), schedule.getCourseNo(),
-                        schedule.getTeacherNo(), schedule.getClassroomNo(), schedule.getCourseTime(), term);
+                        schedule.getTeacherNo(), schedule.getClassroomNo(), schedule.getCourseTime(), normalizedTerm);
             }
             log.info("完成排课,耗时：" + (System.currentTimeMillis() - start));
             return "排课成功！耗时：" + (System.currentTimeMillis() - start) + "毫秒";
@@ -463,7 +468,10 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
             // 获得班级编号
             String classNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, gene);
             // 得到该班级的学生人数
-            int studentNum = classInfoMapper.selectStuNum(classNo);
+            Integer studentNum = classInfoMapper.selectStuNum(classNo);
+            if (studentNum == null) {
+                throw new IllegalStateException("排课失败，班级[" + classNo + "]不存在或学生人数为空");
+            }
             // 分配教室
             String classroomNo = chooseClassroom(studentNum, gene, classroomList, resultList);
             // 基因编码中加入教室编码，至此所有基因信息编码完成，得到染色体
@@ -490,19 +498,30 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
      * 这个方法的核心思想是通过随机选择教室，并在每次选择后判断是否满足条件。如果不满足条件，就继续随机选择，直到找到符合条件的教室。
      */
     private String chooseClassroom(int studentNum, String gene, List<Classroom> classroomList, List<String> resultList) {
-        Random random = new Random();
-        // 用于随机选取教室
-        int temp = random.nextInt(classroomList.size());
-        // 随机教室
-        Classroom classroom = classroomList.get(temp);
-        // 判断是否满足条件
-        if (judgeClassroom(studentNum, gene, classroom, resultList)) {
-            // 该教室满足条件
-            return classroom.getClassroomNo();
-        } else {
-            // 不满足，继续找教室    递归查找
-            return chooseClassroom(studentNum, gene, classroomList, resultList);
+        String classroomType = CourseArrangementUtil.cutGene(ConstantInfo.CLASSROOM_TYPE, gene);
+        String classNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, gene);
+        String courseNo = CourseArrangementUtil.cutGene(ConstantInfo.COURSE_NO, gene);
+        String courseTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, gene);
+
+        List<Classroom> candidateList = new ArrayList<>();
+        for (Classroom classroom : classroomList) {
+            if (classroomType.equals(classroom.getClassroomType()) && classroom.getCapacity() >= studentNum) {
+                candidateList.add(classroom);
+            }
         }
+
+        if (candidateList.isEmpty()) {
+            throw new IllegalStateException("排课失败，找不到满足类型和容量的教室。班级[" + classNo + "] 课程[" + courseNo + "] 时间[" + courseTime + "]");
+        }
+
+        Collections.shuffle(candidateList);
+        for (Classroom classroom : candidateList) {
+            if (isFree(gene, resultList, classroom)) {
+                return classroom.getClassroomNo();
+            }
+        }
+
+        throw new IllegalStateException("排课失败，该时间段教室已占满。班级[" + classNo + "] 课程[" + courseNo + "] 时间[" + courseTime + "]");
     }
 
     private Boolean judgeClassroom(int studentNum, String gene, Classroom classroom, List<String> resultList) {

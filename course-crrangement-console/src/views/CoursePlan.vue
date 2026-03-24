@@ -331,6 +331,12 @@ export default {
       if (this.term == "") {
         alert("请选择学期");
       } else {
+        const loading = this.$loading({
+          lock: true,
+          text: "排课中，请稍候...",
+          spinner: "el-icon-loading",
+          background: "rgba(0, 0, 0, 0.4)"
+        })
         this.request.get("/coursePlan/arrange/" + this.term)
             .then(res => {
               if (res.code === '200') {
@@ -341,7 +347,14 @@ export default {
               }
             })
             .catch(error => {
-              this.$message.error('排课失败')
+              if (error && error.code === 'ECONNABORTED') {
+                this.$message.error('排课超时，请稍后到课表页面查看结果')
+              } else {
+                this.$message.error('排课失败，请查看后端日志')
+              }
+            })
+            .finally(() => {
+              loading.close()
             })
       }
     },
