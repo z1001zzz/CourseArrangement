@@ -1,0 +1,123 @@
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# =========================
+# Java / Maven / Gradle
+# =========================
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.log
+hs_err_pid*
+replay_pid*
+
+target/
+build/
+out/
+bin/
+.gradle/
+.mvn/timing.properties
+
+# Maven wrapper cache (optional to ignore)
+.mvn/wrapper/maven-wrapper.jar
+
+# =========================
+# Spring Boot logs
+# =========================
+logs/
+*.log
+log/
+*.pid
+*.seed
+*.pid.lock
+
+# =========================
+# Local sensitive configs
+# Keep generic app config tracked, ignore local override files
+# =========================
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Common local override patterns
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+**/application-dev.yml
+**/application-dev.yaml
+**/application-dev.properties
+**/application-prod.yml
+**/application-prod.yaml
+**/application-prod.properties
+**/*secret*.yml
+**/*secret*.yaml
+**/*secret*.properties
+**/*private*.yml
+**/*private*.yaml
+**/*private*.properties
+
+# If your team uses externalized config folder
+config/local/
+config/private/
+
+# =========================
+# IntelliJ IDEA
+# =========================
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# =========================
+# Eclipse
+# =========================
+.project
+.classpath
+.settings/
+.factorypath
+
+# =========================
+# VS Code
+# =========================
+.vscode/
+!.vscode/extensions.json
+
+# =========================
+# Node.js / Frontend
+# =========================
+**/node_modules/
+**/dist/
+**/.npm/
+**/.pnpm-store/
+**/.yarn/
+**/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# Temporary files
+# =========================
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# =========================
+# Local installers
+# =========================
+VSCodeUserSetup-*.exe
+nvm-setup.exe

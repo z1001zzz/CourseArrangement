@@ -1,0 +1,10 @@
+nvm install v16
+nvm use v16
+
+npm i
+npm run serve
+
+
+nvm是控制node的
+https://blog.csdn.net/u012561176/article/details/91039237
+cmd 是同一个路径
