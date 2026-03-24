@@ -71,6 +71,10 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
             if (CollectionUtils.isEmpty(coursePlanList)) {
                 return "排课失败，查询不到排课任务！学期：" + normalizedTerm;
             }
+            String infeasibleMessage = validateScheduleFeasibility(coursePlanList, normalizedTerm);
+            if (StringUtils.hasText(infeasibleMessage)) {
+                return infeasibleMessage;
+            }
             // 2、将课程计划的各项信息编码成染色体，分为固定时间与不固定时间
             Map<String, List<String>> geneList = coding(coursePlanList);
             // 3、初始化种群
@@ -85,7 +89,7 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
             // 7、解码最终的染色体获取其中的基因信息
             List<Schedule> scheduleList = decoding(resultList);
             // 8、写入schedule上课计划表
-            scheduleMapper.deleteScheduleByTerm(normalizedTerm);  // 先删除原来的排课信息
+            int deleted = scheduleMapper.deleteScheduleByTerm(normalizedTerm);  // 先删除原来的排课信息
             for (Schedule schedule : scheduleList) {
                 scheduleMapper.insertSchedule(schedule.getGradeNo(), schedule.getClassNo(), schedule.getCourseNo(),
                         schedule.getTeacherNo(), schedule.getClassroomNo(), schedule.getCourseTime(), normalizedTerm);
@@ -591,50 +595,104 @@ public class CoursePlanServiceImpl extends ServiceImpl<CoursePlanMapper, CourseP
      * 通过修改课程计划的上课时间，解决了同一个班同一时间上多门课或同一个讲师同一时间上多门课的问题，直到没有冲突为止。
      */
     private List<String> conflictResolution(List<String> resultGeneList) {
-        int conflictTimes = 0;
-        List<String> newResultGeneList = new ArrayList<>(resultGeneList); // 创建一个新的列表来存储替换后的基因序列
-        //标签（label），用于在循环中实现跳转。
-        eitx:
-        for (int i = 0; i < newResultGeneList.size(); i++) {
-            //得到集合中每一条基因编码
-            String gene = newResultGeneList.get(i);
-            String isFix = CourseArrangementUtil.cutGene(ConstantInfo.IS_FIX, gene);
-            String teacherNo = CourseArrangementUtil.cutGene(ConstantInfo.TEACHER_NO, gene);
-            String courseTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, gene);
-            String classNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, gene);
+        List<String> newResultGeneList = new ArrayList<>(resultGeneList);
+        int maxPasses = Math.max(100, newResultGeneList.size() * 20);
 
-            for (int j = i + 1; j < newResultGeneList.size(); j++) {
-                // 再找剩余的基因编码对比
-                String tempGene = newResultGeneList.get(j);
-                String tempIsFix = CourseArrangementUtil.cutGene(ConstantInfo.IS_FIX, tempGene);
-                String tempTeacherNo = CourseArrangementUtil.cutGene(ConstantInfo.TEACHER_NO, tempGene);
-                String tempCourseTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, tempGene);
-                String tempClassNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, tempGene);
+        for (int pass = 1; pass <= maxPasses; pass++) {
+            boolean changedInPass = false;
+            for (int i = 0; i < newResultGeneList.size(); i++) {
+                String gene = newResultGeneList.get(i);
+                String teacherNo = CourseArrangementUtil.cutGene(ConstantInfo.TEACHER_NO, gene);
+                String courseTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, gene);
+                String classNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, gene);
 
-                if (courseTime.equals(tempCourseTime)) {  //当上课时间相同                          //即同一时刻，一个班只能上一门课，一个老师，只能给一个班上课
-                    if (classNo.equals(tempClassNo) || teacherNo.equals(tempTeacherNo)) {     //出现相同班级或者教师，则产生冲突
-                        //System.out.println("出现冲突情况");
-                        conflictTimes++;
-                        String newCourseTime = CourseArrangementUtil.randomTime();
+                for (int j = i + 1; j < newResultGeneList.size(); j++) {
+                    String tempGene = newResultGeneList.get(j);
+                    String tempIsFix = CourseArrangementUtil.cutGene(ConstantInfo.IS_FIX, tempGene);
+                    String tempTeacherNo = CourseArrangementUtil.cutGene(ConstantInfo.TEACHER_NO, tempGene);
+                    String tempCourseTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, tempGene);
+                    String tempClassNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, tempGene);
 
-                        String newGene;
-
-                        if(tempIsFix.equals("1")){
-                            newGene = gene.substring(0, 25) + newCourseTime;       //若j对应的编码上课时间固定或者i，j的上课时间都固定  修改i对应的编码
-                            newResultGeneList.set(i, newGene);    // 替换原基因序列中的基因
-                        }else{
-                            newGene = tempGene.substring(0, 25) + newCourseTime;   //若i对应的上课时间固定或者二者时间都不固定  修改j对应的编码
-                            newResultGeneList.set(j, newGene);    // 替换原基因序列中的基因
+                    if (courseTime.equals(tempCourseTime) && (classNo.equals(tempClassNo) || teacherNo.equals(tempTeacherNo))) {
+                        if (tempIsFix.equals("1")) {
+                            String newCourseTime = findAvailableTime(newResultGeneList, i);
+                            String newGene = gene.substring(0, 25) + newCourseTime;
+                            newResultGeneList.set(i, newGene);
+                        } else {
+                            String newCourseTime = findAvailableTime(newResultGeneList, j);
+                            String newGene = tempGene.substring(0, 25) + newCourseTime;
+                            newResultGeneList.set(j, newGene);
                         }
-                        i=-1;
-                        continue eitx;
+                        changedInPass = true;
+                        break;
                     }
                 }
             }
+            if (!changedInPass) {
+                break;
+            }
         }
 
-        //System.out.println("冲突发生次数:" + conflictTimes);
         return newResultGeneList;
+    }
+
+    private String findAvailableTime(List<String> geneList, int targetIndex) {
+        String targetGene = geneList.get(targetIndex);
+        String targetClassNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, targetGene);
+        String targetTeacherNo = CourseArrangementUtil.cutGene(ConstantInfo.TEACHER_NO, targetGene);
+        String targetTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, targetGene);
+
+        List<String> allTimes = new ArrayList<>();
+        for (int t = 1; t <= 25; t++) {
+            allTimes.add(String.format("%02d", t));
+        }
+        Collections.shuffle(allTimes);
+
+        for (String candidate : allTimes) {
+            if (candidate.equals(targetTime)) {
+                continue;
+            }
+            if (!hasClassOrTeacherConflictAtTime(geneList, targetIndex, targetClassNo, targetTeacherNo, candidate)) {
+                return candidate;
+            }
+        }
+
+        // 保底返回随机时间，保持流程可继续
+        return CourseArrangementUtil.randomTime();
+    }
+
+    private boolean hasClassOrTeacherConflictAtTime(List<String> geneList, int targetIndex, String classNo, String teacherNo, String candidateTime) {
+        for (int idx = 0; idx < geneList.size(); idx++) {
+            if (idx == targetIndex) {
+                continue;
+            }
+            String gene = geneList.get(idx);
+            String otherTime = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_TIME, gene);
+            if (!candidateTime.equals(otherTime)) {
+                continue;
+            }
+            String otherClassNo = CourseArrangementUtil.cutGene(ConstantInfo.CLASS_NO, gene);
+            String otherTeacherNo = CourseArrangementUtil.cutGene(ConstantInfo.TEACHER_NO, gene);
+            if (classNo.equals(otherClassNo) || teacherNo.equals(otherTeacherNo)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String validateScheduleFeasibility(List<CoursePlan> coursePlanList, String term) {
+        Map<String, Integer> classWeeklySlots = new HashMap<>();
+        for (CoursePlan plan : coursePlanList) {
+            int weeklySlots = plan.getWeekTime() / 2;
+            classWeeklySlots.put(plan.getClassNo(), classWeeklySlots.getOrDefault(plan.getClassNo(), 0) + weeklySlots);
+        }
+        for (Map.Entry<String, Integer> entry : classWeeklySlots.entrySet()) {
+            if (entry.getValue() > 25) {
+                return "排课失败，班级[" + entry.getKey() + "]周课时片总数=" + entry.getValue()
+                        + "，超过可排上限25。请减少该班课程周学时后重试。学期：" + term;
+            }
+        }
+        return null;
     }
 
 

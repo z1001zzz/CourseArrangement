@@ -121,3 +121,12 @@ pnpm-debug.log*
 # =========================
 VSCodeUserSetup-*.exe
 nvm-setup.exe
+Course-Arrangement/Course-Arrangement/src/main/resources/application.yml
+Course-Arrangement/Course-Arrangement/.idea/misc.xml
+Course-Arrangement/Course-Arrangement/mvnw
+SETUP_GUIDE.md
+import-database.ps1
+.gitignore
+Course-Arrangement/Course-Arrangement/src/main/resources/application.yml
+Course-Arrangement/Course-Arrangement/target/classes/application.yml
+Course-Arrangement/Course-Arrangement/target/test-classes/com/chen/coursearrangement/CourseArrangementApplicationTests.class

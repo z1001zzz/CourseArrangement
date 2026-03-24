@@ -340,7 +340,12 @@ export default {
         this.request.get("/coursePlan/arrange/" + this.term)
             .then(res => {
               if (res.code === '200') {
-                this.$message({message: res.msg, type: 'success'})
+                this.$message({
+                  message: res.msg,
+                  type: 'success',
+                  duration: 2500,
+                  showClose: false
+                })
                 this.$router.push('/Schedule')
               } else {
                 this.$message.error(res.msg)
